@@ -1,6 +1,6 @@
 slam_toolbox:
   ros__parameters:
-    use_sim_time: false
+    use_sim_time: true
 
     # Plugin params
     solver_plugin: solver_plugins::CeresSolver

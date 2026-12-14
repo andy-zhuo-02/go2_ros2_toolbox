@@ -25,17 +25,9 @@
 
 ## 🖥️ 仿真环境（Simulation）
 
-我们为 Unitree Go2 EDU 提供了基于 Isaac Sim 与 Isaac Lab 的仿真环境，便于在桌面环境中进行开发与调试。
+[仓库内的仿真程序](./simulation/run.py) 面向 Ubuntu 22.04，使用 **Isaac Sim 5.1.0、Isaac Lab v2.3.2 和 Python 3.11**。默认运行一台 Go2，搭载 RTX 激光雷达和可选 RGB 相机。ROS 2 Humble 在独立终端运行 SLAM Toolbox 和 Nav2。
 
-- **操作系统**：Ubuntu 22.04  
-- **ROS2**：Humble  
-- **Isaac Sim**：4.5  
-- **Isaac Lab**：2.1.0  
-- **已测试显卡**：NVIDIA GeForce RTX 3060  
-- **兼容性说明**：部分 RTX 50 系显卡在 Isaac Sim 4.5 上可能报错或无法启动。若遇到该问题，建议优先尝试 Isaac Sim 5.0（本项目暂未完整验证）。  
-
-完整的仿真环境安装与使用说明请参考文档：  
-👉 [仿真环境说明（Simulation，中文）](./asset/simulation_zh.md)
+请按[中文安装和验证指南](./asset/simulation_zh.md)准备环境。安装好后，在本仓库根目录执行 `bash simulation/run.sh --headless --smoke-test`，先验证仿真，再启动导航。
 
 ## 🤖 实机环境（Real World）
 

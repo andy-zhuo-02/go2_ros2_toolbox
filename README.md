@@ -24,16 +24,9 @@ If you find this project helpful, please give it a Star ⭐️ to support us!
 
 ## 🖥️Simulation
 
-We provide a simulation environment based on Isaac Sim and Isaac Lab for the Unitree Go2 EDU robot.
+The [in-repo simulator](./simulation/run.py) targets **Isaac Sim 5.1.0, Isaac Lab v2.3.2 and Python 3.11** on Ubuntu 22.04. It runs one Go2 with RTX lidar and optional RGB. ROS 2 Humble runs SLAM Toolbox and Nav2 in a separate shell.
 
-- **OS**: Ubuntu 22.04
-- **ROS2**: Humble
-- **Isaac Sim**: 4.5
-- **Isaac Lab**: 2.1.0
-- **Tested GPU**: NVIDIA GeForce RTX 3060
-- **Compatibility Note**: Isaac Sim 4.5 may not work properly on some RTX 50 series GPUs. If you encounter startup/runtime errors, try Isaac Sim 5.0 first (not fully validated in this project yet).
-
-Please refer to [Simulation](./asset/simulation.md) for more details.
+Follow the [installation and validation guide](./asset/simulation.md). After setup, run `bash simulation/run.sh --headless --smoke-test` from this checkout before launching navigation.
 
 ## 🤖Real World
 

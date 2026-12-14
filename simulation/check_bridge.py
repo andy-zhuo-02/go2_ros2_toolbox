@@ -6,7 +6,6 @@ import secrets
 import signal
 import subprocess
 import time
-from types import SimpleNamespace
 
 import numpy as np
 import rclpy
@@ -18,19 +17,17 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import Image, LaserScan, PointCloud2
 from tf2_msgs.msg import TFMessage
 
-
-from .bridge import Go2Bridge, point_cloud, STOP
+from .bridge import Go2Bridge, STOP, point_cloud
 
 T = 5_123_456_789
 RGB = np.arange(60, dtype=np.uint8).reshape(4, 5, 3)
 XYZ = np.array([[2., 0., 0.], [0., 1., 0.], [0., 2., 1.2]], dtype=np.float32)
 MOVE = (0.125, -0.25, 0.375)
-STATE = SimpleNamespace(
-    root_pos_w=np.array([[1.25, -2.75, 0.375]]),
-    root_quat_w=np.array([[0.5, -0.5, 0.5, -0.5]]),
-    root_lin_vel_b=np.array([[0.25, -0.5, 0.0]]),
-    root_ang_vel_b=np.array([[0.0, 0.125, -0.25]]),
-)
+POSITION = (1.25, -2.75, 0.375)
+QUAT_XYZW = (0.0, 0.0, 0.6, 0.8)
+LINEAR = (0.25, -0.5, 0.0)
+ANGULAR = (0.0, 0.125, -0.25)
+STATE = (POSITION + QUAT_XYZW, LINEAR, ANGULAR)
 
 
 def stamp_ns(t):
@@ -72,14 +69,14 @@ def observe(pipe, private_cmd, use_scan):
     odom = messages['/unitree_go2/odom']
     assert pose.header == odom.header and pose.header.frame_id == 'odom'
     assert stamp_ns(pose.header.stamp) == T and odom.child_frame_id == 'base_link'
-    assert pose.pose == odom.pose.pose and as_tuple(pose.pose.position) == tuple(STATE.root_pos_w[0])
+    assert pose.pose == odom.pose.pose and as_tuple(pose.pose.position) == POSITION
     q = pose.pose.orientation
-    assert (q.w, q.x, q.y, q.z) == tuple(STATE.root_quat_w[0])
-    assert as_tuple(odom.twist.twist.linear) == tuple(STATE.root_lin_vel_b[0])
-    assert as_tuple(odom.twist.twist.angular) == tuple(STATE.root_ang_vel_b[0])
+    assert (q.x, q.y, q.z, q.w) == QUAT_XYZW
+    assert as_tuple(odom.twist.twist.linear) == LINEAR
+    assert as_tuple(odom.twist.twist.angular) == ANGULAR
     tf, = messages['/tf'].transforms
     assert tf.header == pose.header and tf.child_frame_id == 'base_link'
-    assert as_tuple(tf.transform.translation) == tuple(STATE.root_pos_w[0]) and tf.transform.rotation == q
+    assert as_tuple(tf.transform.translation) == POSITION and tf.transform.rotation == q
     tf_static = {t.child_frame_id: t for t in messages['/tf_static'].transforms}
     assert set(tf_static) == {'unitree_go2/lidar_frame', 'unitree_go2/front_cam'}
     assert all(t.header.frame_id == 'base_link' for t in tf_static.values())
@@ -116,7 +113,7 @@ def observe(pipe, private_cmd, use_scan):
 def main():
     if not __debug__:
         raise RuntimeError("Run this test without -O to enable assertions")
-    os.environ['ROS_LOCALHOST_ONLY'] = '1'
+    os.environ['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
     os.environ['ROS_DOMAIN_ID'] = '91'
     private_cmd = '/go2_offline_' + secrets.token_hex(8) + '/synthetic_twist'
     try:
@@ -142,7 +139,7 @@ def main():
         while not server.poll(0.05):
             if observer.exitcode is not None or time.monotonic() > deadline:
                 raise RuntimeError(f'Observer not ready, exit={observer.exitcode}')
-            stamp = node.publish_state(T, STATE)
+            stamp = node.publish_state(T, *STATE)
             node.cloud_pub.publish(point_cloud(stamp, XYZ))
             node.publish_image(stamp, RGB)
             assert node.velocity() == STOP
@@ -155,9 +152,9 @@ def main():
                     raise AssertionError(f'Expected {expected}, received {node.command}')
                 time.sleep(0.01)
         send(MOVE, MOVE)
-        node.publish_state(T + 499_999_999, STATE)
+        node.publish_state(T + 499_999_999, *STATE)
         assert node.velocity() == MOVE
-        node.publish_state(T + 500_000_000, STATE)
+        node.publish_state(T + 500_000_000, *STATE)
         assert node.velocity() == STOP
         send(MOVE, MOVE)
         send((math.nan, 0., 0.), STOP)
@@ -179,7 +176,7 @@ def main():
     rclpy.init(args=[])
     node = Go2Bridge(camera=False)
     assert not hasattr(node, 'image_pub')
-    assert len(point_cloud(node.publish_state(T, STATE), np.empty((0, 3))).data) == 0
+    assert len(point_cloud(node.publish_state(T, *STATE), np.empty((0, 3))).data) == 0
     node.destroy_node()
     rclpy.shutdown()
     print('PASS: camera disabled and empty point cloud', flush=True)

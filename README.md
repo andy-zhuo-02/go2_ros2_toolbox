@@ -1,8 +1,9 @@
 # Go2 ROS2 Toolbox
 
-[![ROS2](https://img.shields.io/badge/ROS2-Foxy-green.svg)](https://docs.ros.org/en/foxy/)
+[![Isaac Sim](https://img.shields.io/badge/Isaac%20Sim-6.2.0-76b900.svg)](./asset/simulation.md)
+[![Simulation ROS 2](https://img.shields.io/badge/Simulation-Jazzy-blue.svg)](https://docs.ros.org/en/jazzy/)
+[![Hardware ROS 2](https://img.shields.io/badge/Hardware-Foxy-green.svg)](./asset/real_world.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Ubuntu%2020.04-orange.svg)](https://ubuntu.com/)
 
 [🇨🇳 中文版 README](./README_zh.md)
 
@@ -20,11 +21,11 @@ If you find this project helpful, please give it a Star ⭐️ to support us!
 - **Camera Support**: GStreamer-based camera capture and streaming
 - **SLAM Capabilities**: Integration with SLAM Toolbox for mapping
 - **Navigation Stack**: Full Navigation2 integration for autonomous navigation
-- **ROS2 Native**: Built specifically for ROS2 Foxy ecosystem
+- **ROS 2**: Jazzy for simulation and Foxy for the original hardware stack
 
 ## 🖥️Simulation
 
-The [in-repo simulator](./simulation/run.py) targets **Isaac Sim 5.1.0, Isaac Lab v2.3.2 and Python 3.11** on Ubuntu 22.04. It runs one Go2 with RTX lidar and optional RGB. ROS 2 Humble runs SLAM Toolbox and Nav2 in a separate shell.
+The [in-repo simulator](./simulation/run.py) targets **Isaac Sim 6.2.0, Isaac Lab v3.0.0 and Python 3.12** on Ubuntu 24.04. It runs one Go2 with RTX lidar and optional RGB. ROS 2 Jazzy runs SLAM Toolbox and Nav2 in a separate shell.
 
 Follow the [installation and validation guide](./asset/simulation.md). After setup, run `bash simulation/run.sh --headless --smoke-test` from this checkout before launching navigation.
 

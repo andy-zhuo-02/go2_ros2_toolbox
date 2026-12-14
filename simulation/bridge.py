@@ -72,21 +72,22 @@ class Go2Bridge(Node):
         rclpy.spin_once(self, timeout_sec=0.0)
         return self.command if self.now_ns < self.expires_ns else STOP
 
-    def publish_state(self, elapsed_ns, data):
+    def publish_state(self, elapsed_ns, link_pose, linear, angular):
+        """Publish Lab 3's [x, y, z, qx, qy, qz, qw] and body-frame velocities."""
         self.now_ns = elapsed_ns
         sec, nanosec = divmod(elapsed_ns, 1_000_000_000)
         stamp = Time(sec=sec, nanosec=nanosec)
         self.clock_pub.publish(Clock(clock=stamp))
         header = Header(stamp=stamp, frame_id="odom")
-        xyz = data.root_pos_w[0].tolist()
-        w, x, y, z = data.root_quat_w[0].tolist()
+        xyz = link_pose[:3]
+        x, y, z, w = link_pose[3:]
         rotation = Quaternion(x=x, y=y, z=z, w=w)
         pose = Pose(position=Point(x=xyz[0], y=xyz[1], z=xyz[2]), orientation=rotation)
         self.pose_pub.publish(PoseStamped(header=header, pose=pose))
         odom = Odometry(header=header, child_frame_id="base_link")
         odom.pose.pose = pose
-        vx, vy, vz = data.root_lin_vel_b[0].tolist()
-        wx, wy, wz = data.root_ang_vel_b[0].tolist()
+        vx, vy, vz = linear
+        wx, wy, wz = angular
         odom.twist.twist.linear = Vector3(x=vx, y=vy, z=vz)
         odom.twist.twist.angular = Vector3(x=wx, y=wy, z=wz)
         self.odom_pub.publish(odom)

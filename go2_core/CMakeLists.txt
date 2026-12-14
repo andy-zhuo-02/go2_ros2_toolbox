@@ -20,7 +20,7 @@ find_package(ament_cmake REQUIRED)
 
 option(GO2_SIM_ONLY "Install only the ROS 2 launch files and settings for Isaac Sim" OFF)
 if(GO2_SIM_ONLY)
-  install(FILES launch/go2_sim_base.launch.py launch/go2_sim_startup.launch.py
+  install(FILES launch/go2_sim_startup.launch.py
     DESTINATION share/${PROJECT_NAME}/launch)
   install(FILES config/sim_default.rviz
     DESTINATION share/${PROJECT_NAME}/config)

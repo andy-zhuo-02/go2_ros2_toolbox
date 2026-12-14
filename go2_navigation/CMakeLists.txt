@@ -22,8 +22,6 @@ option(GO2_SIM_ONLY "Install only the ROS 2 launch files and settings for Isaac 
 if(GO2_SIM_ONLY)
   install(FILES launch/go2_sim_nav2.launch.py
     DESTINATION share/${PROJECT_NAME}/launch)
-  install(FILES config/nav2_sim_params.yaml
-    DESTINATION share/${PROJECT_NAME}/config)
   ament_package()
   return()
 endif()

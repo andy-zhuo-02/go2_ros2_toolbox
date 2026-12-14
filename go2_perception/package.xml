@@ -25,9 +25,9 @@
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
-  <!-- Isaac Sim launch dependencies on Humble. -->
-  <exec_depend condition="$ROS_DISTRO == 'humble'">launch_ros</exec_depend>
-  <exec_depend condition="$ROS_DISTRO == 'humble'">pointcloud_to_laserscan</exec_depend>
+  <!-- Isaac Sim launch dependencies on Jazzy. -->
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">launch_ros</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">pointcloud_to_laserscan</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

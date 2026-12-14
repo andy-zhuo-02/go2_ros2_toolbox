@@ -3,9 +3,10 @@
 
 > 本文件为[英文原版 README](./README.md)的中文翻译，若有疑问请参考原文。
 
-[![ROS2](https://img.shields.io/badge/ROS2-Foxy-green.svg)](https://docs.ros.org/en/foxy/)
+[![Isaac Sim](https://img.shields.io/badge/Isaac%20Sim-6.2.0-76b900.svg)](./asset/simulation_zh.md)
+[![仿真 ROS 2](https://img.shields.io/badge/Simulation-Jazzy-blue.svg)](https://docs.ros.org/en/jazzy/)
+[![实机 ROS 2](https://img.shields.io/badge/Hardware-Foxy-green.svg)](./asset/real_world_zh.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Ubuntu%2020.04-orange.svg)](https://ubuntu.com/)
 
 本项目是为 Unitree Go2 EDU 机器人开发的 ROS2 工具箱，提供 SLAM 与导航能力，实现自主运行。
 
@@ -21,11 +22,11 @@
 - **相机支持**：基于 GStreamer 的相机采集与推流
 - **SLAM 能力**：集成 SLAM Toolbox 进行建图
 - **导航系统**：完整集成 Navigation2 实现自主导航
-- **原生 ROS2**：专为 ROS2 Foxy 生态构建
+- **ROS 2 支持**：仿真端使用 Jazzy，原有实机环境保留 Foxy
 
 ## 🖥️ 仿真环境（Simulation）
 
-[仓库内的仿真程序](./simulation/run.py) 面向 Ubuntu 22.04，使用 **Isaac Sim 5.1.0、Isaac Lab v2.3.2 和 Python 3.11**。默认运行一台 Go2，搭载 RTX 激光雷达和可选 RGB 相机。ROS 2 Humble 在独立终端运行 SLAM Toolbox 和 Nav2。
+[仓库内的仿真程序](./simulation/run.py) 面向 Ubuntu 24.04，使用 **Isaac Sim 6.2.0、Isaac Lab v3.0.0 和 Python 3.12**。默认运行一台 Go2，搭载 RTX 激光雷达和可选 RGB 相机。ROS 2 Jazzy 在独立终端运行 SLAM Toolbox 和 Nav2。
 
 请按[中文安装和验证指南](./asset/simulation_zh.md)准备环境。安装好后，在本仓库根目录执行 `bash simulation/run.sh --headless --smoke-test`，先验证仿真，再启动导航。
 

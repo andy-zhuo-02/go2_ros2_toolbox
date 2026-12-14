@@ -26,7 +26,6 @@ if(GO2_SIM_ONLY)
   return()
 endif()
 
-
 find_package(laser_geometry REQUIRED)
 find_package(message_filters REQUIRED)
 find_package(rclcpp REQUIRED)

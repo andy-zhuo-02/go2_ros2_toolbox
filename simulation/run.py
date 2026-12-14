@@ -14,6 +14,7 @@ CAMERA_INTERVAL = 4  # 40 Hz control, 10 Hz RGB
 def create_scene(sim_utils):
     from isaaclab.assets import Articulation
     from isaaclab.sensors import RayCaster, RayCasterCfg, patterns
+    from isaaclab.utils import clone
     from isaaclab_assets.robots.unitree import UNITREE_GO2_CFG
 
     from .sensors import BASE_PATH
@@ -31,12 +32,19 @@ def create_scene(sim_utils):
     ]
     for index, (x, y, dx, dy) in enumerate(boxes):
         box = sim_utils.CuboidCfg(
-            size=(dx, dy, 1.5), collision_props=sim_utils.CollisionPropertiesCfg(),
+            size=(dx, dy, 1.5), collision_props=sim_utils.UsdPhysicsCollisionCfg(collision_enabled=True),
             visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.26, 0.46, 0.64)),
         )
         box.func(f"/World/box_{index}", box, translation=(x, y, 0.75))
 
-    robot = Articulation(UNITREE_GO2_CFG.replace(prim_path="/World/Go2"))
+    robot_cfg = clone(UNITREE_GO2_CFG)
+    robot_cfg.prim_path = "/World/Go2"
+    # Preserve the previous simulator's motor limits. Lab 3's stock
+    # Go2 now models a different knee reduction.
+    legs = robot_cfg.actuators["base_legs"]
+    legs.actuator_effort_limit = legs.saturation_effort = 23.5
+    legs.actuator_velocity_limit = 30.0
+    robot = Articulation(cfg=robot_cfg)
     # The locomotion policy samples the ground. Navigation uses a separate RTX scan.
     scanner = RayCaster(RayCasterCfg(
         prim_path=BASE_PATH, update_period=CONTROL_DT,
@@ -66,40 +74,42 @@ def keyboard_input():
     return read
 
 
-def run(app, args, stack):
+def run(sim, args, stack):
     import rclpy
     import torch
     import isaaclab.sim as sim_utils
+    from isaaclab_physx.renderers.isaac_rtx_renderer_utils import (
+        ensure_isaac_rtx_render_update, ensure_rtx_hydra_engine_attached,
+    )
 
     from .bridge import Go2Bridge, point_cloud
     from .policy import load_actor, observation
     from .sensors import Sensors
 
-    actor = load_actor(args.device)
-    sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(
-        dt=PHYSICS_DT, render_interval=DECIMATION, device=args.device,
-    ))
+    actor = load_actor(sim.device)
     sim.set_camera_view(eye=(-4.5, -3.0, 3.5), target=(0.0, 0.0, 0.3))
     robot, scanner = create_scene(sim_utils)
     sim.reset()
     data = robot.data
-    robot.write_root_pose_to_sim(data.default_root_state[:, :7].clone())
-    robot.write_root_velocity_to_sim(data.default_root_state[:, 7:].clone())
-    robot.write_joint_state_to_sim(data.default_joint_pos.clone(), data.default_joint_vel.clone())
+    robot.write_root_pose_to_sim_index(root_pose=data.default_root_pose.torch.clone())
+    robot.write_root_velocity_to_sim_index(root_velocity=data.default_root_vel.torch.clone())
+    robot.write_joint_position_to_sim_index(position=data.default_joint_pos.torch.clone())
+    robot.write_joint_velocity_to_sim_index(velocity=data.default_joint_vel.torch.clone())
     robot.reset()
     scanner.reset()
+    ensure_rtx_hydra_engine_attached()
     sensors = Sensors(camera=not args.no_camera)
     stack.callback(sensors.close)
-    read_keys = keyboard_input() if sim.has_gui() else None
+    read_keys = keyboard_input() if sim.has_gui else None
 
     rclpy.init(args=[])
     stack.callback(rclpy.try_shutdown)
     bridge = Go2Bridge(camera=not args.no_camera)
     stack.callback(bridge.destroy_node)
-    previous = torch.zeros_like(data.default_joint_pos)
+    previous = torch.zeros_like(data.default_joint_pos.torch)
     step = clouds = images = 0
     print("Go2 ready. Use W/S, A/D, Z/C or /unitree_go2/cmd_vel.", flush=True)
-    while app.is_running() and rclpy.ok() and not sim.is_stopped():
+    while sim.is_running() and rclpy.ok() and not sim.is_stopped():
         start = monotonic()
         velocity = bridge.velocity()
         if read_keys:
@@ -109,16 +119,24 @@ def run(app, args, stack):
         command = previous.new_tensor([velocity])
         with torch.no_grad():
             previous = actor(observation(data, scanner.data, command, previous))
-            robot.set_joint_position_target(data.default_joint_pos + 0.25 * previous)
+            robot.actuators.target_command.set_position_index(
+                value=data.default_joint_pos.torch + 0.25 * previous
+            )
             for _ in range(DECIMATION):
                 robot.write_data_to_sim()
                 sim.step(render=False)
                 robot.update(PHYSICS_DT)
             scanner.update(CONTROL_DT)
             sim.render()
+            # Native RTX sensors don't appear in Lab's camera configuration.
+            # The helper also handles headless rendering and deduplicates Kit updates.
+            ensure_isaac_rtx_render_update(force=True)
 
         step += 1
-        stamp = bridge.publish_state(step * STEP_NS, data)
+        stamp = bridge.publish_state(
+            step * STEP_NS, data.root_link_pose_w.torch[0].tolist(),
+            data.root_lin_vel_b.torch[0].tolist(), data.root_ang_vel_b.torch[0].tolist(),
+        )
         # RTX emits a completed rotation for one render frame. Its phase can
         # differ from the controller's after renderer warm-up.
         points = sensors.points()
@@ -133,7 +151,8 @@ def run(app, args, stack):
         if args.smoke_test and step == 200:
             if not clouds or (not args.no_camera and not images):
                 raise RuntimeError(f"Missing sensor output after {step} steps ({clouds} clouds, {images} images)")
-            if not torch.isfinite(data.root_state_w).all() or data.root_pos_w[0, 2] < 0.15:
+            pose = data.root_link_pose_w.torch
+            if not torch.isfinite(pose).all() or pose[0, 2] < 0.15 or data.projected_gravity_b.torch[0, 2] > -0.5:
                 raise RuntimeError("Go2 did not remain upright. Check the robot asset and policy.")
             print(f"Smoke test passed. {step} steps, {clouds} clouds, {images} images.", flush=True)
             return
@@ -143,23 +162,32 @@ def run(app, args, stack):
 
 
 def main():
-    from isaaclab.app import AppLauncher
+    from isaaclab.app import add_launcher_args, launch_simulation
+    from isaaclab.sim import SimulationCfg, SimulationContext
+    from isaaclab_physx.physics import PhysxCfg
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-camera", action="store_true", help="Disable RGB. RTX lidar stays enabled.")
     parser.add_argument("--smoke-test", action="store_true", help="Check five seconds of simulation and exit.")
-    AppLauncher.add_app_launcher_args(parser)
+    parser.add_argument("--headless", action="store_true", help="Render sensors without a Kit window.")
+    add_launcher_args(parser)
     args = parser.parse_args()
-    args.enable_cameras = True  # The RTX lidar needs rendering even in headless mode.
-    launcher = AppLauncher(args, fast_shutdown=False)
-    app = launcher.app
-    with ExitStack() as stack:
-        stack.callback(app.close)
-        from isaacsim.core.utils.extensions import enable_extension
+    args.require_kit = True
+    args.enable_cameras = True
+    if args.visualizer is None:
+        args.visualizer = [] if args.headless else ["kit"]
+    cfg = SimulationCfg(
+        physics=PhysxCfg(), dt=PHYSICS_DT, render_interval=DECIMATION, device=args.device,
+    )
+    with launch_simulation(cfg, args), ExitStack() as stack:
+        import omni.kit.app
+        from isaacsim.core.experimental.utils import app as app_utils
 
-        enable_extension("isaacsim.ros2.bridge")
-        app.update()
-        run(app, args, stack)
+        app_utils.enable_extension("isaacsim.ros2.bridge")
+        omni.kit.app.get_app().update()
+        sim = SimulationContext(cfg)
+        stack.callback(SimulationContext.clear_instance)
+        run(sim, args, stack)
 
 
 if __name__ == "__main__":

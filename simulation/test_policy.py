@@ -10,25 +10,30 @@ import torch
 from .policy import CHECKPOINT, load_actor, observation
 
 
+def lab_arrays(**tensors):
+    """Mirror the public ProxyArray.torch interface without launching Kit."""
+    return SimpleNamespace(**{key: SimpleNamespace(torch=tensor) for key, tensor in tensors.items()})
+
+
 def sample():
     zero = torch.zeros(1, 12)
-    robot = SimpleNamespace(
+    robot = lab_arrays(
         root_lin_vel_b=zero[:, :3], root_ang_vel_b=zero[:, :3],
         projected_gravity_b=torch.tensor([[0., 0., -1.]]),
         joint_pos=zero, default_joint_pos=zero,
         joint_vel=zero, default_joint_vel=zero,
     )
-    scanner = SimpleNamespace(pos_w=torch.tensor([[0., 0., 0.4]]), ray_hits_w=torch.zeros(1, 187, 3))
+    scanner = lab_arrays(pos_w=torch.tensor([[0., 0., 0.4]]), ray_hits_w=torch.zeros(1, 187, 3))
     return robot, scanner
 
 
 class PolicyTest(unittest.TestCase):
     def test_order_offsets_and_height_clipping(self):
         robot, scanner = sample()
-        robot.joint_pos = torch.full((1, 12), 2.)
-        robot.default_joint_pos = torch.ones(1, 12)
-        robot.joint_vel = torch.full((1, 12), 3.)
-        scanner.ray_hits_w[0, :2, 2] = torch.tensor([-2., 2.])
+        robot.joint_pos.torch = torch.full((1, 12), 2.)
+        robot.default_joint_pos.torch = torch.ones(1, 12)
+        robot.joint_vel.torch = torch.full((1, 12), 3.)
+        scanner.ray_hits_w.torch[0, :2, 2] = torch.tensor([-2., 2.])
         command = torch.tensor([[0.1, 0.2, 0.3]])
         obs = observation(robot, scanner, command, torch.full((1, 12), 4.))
         expected = [0.] * 8 + [-1., 0.1, 0.2, 0.3] + [1.] * 12 + [3.] * 12 + [4.] * 12

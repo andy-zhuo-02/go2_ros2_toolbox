@@ -20,7 +20,6 @@ def generate_launch_description():
     )
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true', description='Start RViz2'),
-        include_launch('go2_core', 'go2_sim_base.launch.py'),
         include_launch('go2_perception', 'go2_sim_pointcloud_process.launch.py'),
         include_launch('go2_slam', 'go2_sim_slamtoolbox.launch.py'),
         include_launch('go2_navigation', 'go2_sim_nav2.launch.py'),

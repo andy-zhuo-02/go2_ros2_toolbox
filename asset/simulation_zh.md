@@ -1,62 +1,65 @@
-# 在 Isaac Sim 5.1 中运行 Go2
+# 在 Isaac Sim 6.2 中运行 Go2
 
 [English](simulation.md) · [返回主页](../README_zh.md)
 
-本指南面向 **Ubuntu 22.04 x86_64、Isaac Sim 5.1.0、Isaac Lab v2.3.2、Python 3.11 和 ROS 2 Humble**。请先核对 [GPU、驱动和内存要求](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html)。旧版在 RTX 3060 上的测试结果只适用于旧环境。
+目标环境为 **Ubuntu 24.04 x86_64、Isaac Sim 6.2.0、Isaac Lab v3.0.0、Python 3.12、ROS 2 Jazzy**。[Lab 3.0 的发布说明](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)指定了 PyTorch 2.11 与 CUDA 13.0。这里使用上游锁文件安装完整组合。[Isaac Sim 6.2 的 ROS 指南](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/install_ros.html)提供了 Ubuntu 24.04 + Jazzy 的安装路径。
 
 原指南从外部仓库启动 4.5 仿真。现在用[本仓库的入口](../simulation/run.py)运行一台 Go2，在带墙壁和障碍物的房间里验证行走、建图和导航。保留原行走策略、键盘控制、RTX 点云和前置 RGB。外部项目的多机器人、场景库、深度及语义分割接口不在此入口中。
 
-选择 5.1 是为了保留 Humble 和 Isaac Lab 2.x。[官方兼容表](https://github.com/isaac-sim/IsaacLab#isaac-sim-compatibility)列出了可用组合。Lab 2.1.x 仅支持 Sim 4.5，Lab 主分支已经转向 6.x。[NVIDIA 已停止维护 5.1](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/index.html)。请固定以下版本，并在目标机器完成验证。
+**硬件限制**　[NVIDIA 的最低配置](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/requirements.html)列出 RTX 4080、16 GB 显存和 32 GB 内存。RTX 3060 12 GB 低于该配置。建议先运行下文的无相机测试，确认显存和帧率。无界面模式下雷达仍需要 RTX 渲染。
 
-## 1. 安装并检查仿真端
+## 1. 安装仿真端
 
-在**包含此版本的仓库根目录**打开一个干净的 Bash 终端。不要加载系统 ROS 或旧的 Isaac Sim 环境。如果 `~/.bashrc` 自动加载了 ROS，可先打开干净的终端再激活 Conda。仿真使用 [Isaac Sim 自带的 Python 3.11 版 Humble](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_ros.html)，系统 ROS 使用 Python 3.10。首次启动需阅读 NVIDIA 许可条款，并能访问模型及 NVIDIA 资产服务器。
+在包含本次改动的仓库根目录打开独立的 Bash 终端，准备好 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。不要加载系统 ROS、旧 Conda 环境或先前版本的 Isaac Sim。首次启动需阅读 NVIDIA 许可条款，并能访问模型及 NVIDIA 资产服务器。
 
 ```bash
-conda create -n go2-isaac51 python=3.11 -y
-conda activate go2-isaac51
-python -m pip install --upgrade pip
-python -m pip install 'isaacsim[all,extscache]==5.1.0' --extra-index-url https://pypi.nvidia.com
-python -m pip install --upgrade torch==2.7.0 torchvision==0.22.0 --index-url https://download.pytorch.org/whl/cu128
-git clone --depth 1 --branch v2.3.2 https://github.com/isaac-sim/IsaacLab.git "$HOME/IsaacLab-2.3.2"
-(cd "$HOME/IsaacLab-2.3.2" && ./isaaclab.sh --install none)
+git clone --depth 1 --branch v3.0.0 https://github.com/isaac-sim/IsaacLab.git "$HOME/IsaacLab-3.0.0"
+(cd "$HOME/IsaacLab-3.0.0" && uv sync --locked --extra isaacsim)
+source "$HOME/IsaacLab-3.0.0/.venv/bin/activate"
 python -m simulation.policy
 python -m unittest -v simulation.test_policy
+bash simulation/run.sh --headless --smoke-test --no-camera
 bash simulation/run.sh --headless --smoke-test
 ```
 
-- 安装步骤参考 [Lab v2.3.2 安装文档](https://github.com/isaac-sim/IsaacLab/blob/v2.3.2/docs/source/setup/installation/pip_installation.rst)。`--install none` 跳过额外训练框架。该标签的 `isaaclab` 核心包版本是 `0.54.2`。
+- `uv sync` 根据 [Lab v3.0.0](https://github.com/isaac-sim/IsaacLab/blob/v3.0.0/pyproject.toml) 的锁文件创建独立环境。该标签中核心包的分发版本为 `isaaclab 28.0.0`，启动器按实际分发版本检查。Lab 3 的四元数采用 XYZW 顺序，姿态直接映射到 ROS。
 - `simulation.policy` 首次下载并校验[固定提交的 Go2 权重](https://github.com/Zhefan-Xu/isaac-go2-ros2/tree/f201692a5519e6e6ed058637ce93a2f603f016f2/ckpts/unitree_go2)，本地缓存于 `simulation/.cache/rough_model_7850.pt`。权重归上游项目，未打包进本仓库。离线时可手动放到该路径，SHA-256 必须与 [policy.py](../simulation/policy.py) 相同。
-- CPU 测试覆盖观测排列、损坏文件和推理结果。无界面测试运行 200 个控制步（5 秒仿真时间），应出现 `Smoke test passed`，并有点云和图像输出。此时不需要启动 Nav2。显存不足时可加 `--no-camera`，RTX 雷达仍需 GPU 渲染。
+- CPU 测试覆盖观测排列、损坏文件和推理结果。两次无界面测试各运行 200 个控制步（5 秒仿真时间），都应出现 `Smoke test passed`。第一次只检查点云和机身姿态，第二次增加 RGB 图像检查。显存不足时可跳过第二次测试，在正常启动命令末尾加 `--no-camera`。
 
-## 2. 构建 ROS 工作区
+## 2. 构建并独立测试 ROS 端
 
-按照[官方说明](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html)安装 Humble。另开系统 Bash 终端，退出 Conda，从**本仓库根目录**开始。建议单独使用一个新的工作区，避免混用实机构建缓存。
+按[官方说明](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)安装 Jazzy。另开系统 Bash 终端，从本仓库根目录开始。使用新的工作区以隔离实机与 Humble 的构建缓存。以下两个测试可以在没有 GPU、没有启动 Isaac Sim 的情况下独立运行。
 
 ```bash
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 sudo apt update
-sudo apt install python3-colcon-common-extensions python3-numpy ros-humble-topic-tools \
-    ros-humble-pointcloud-to-laserscan ros-humble-slam-toolbox \
-    ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-rviz2
+sudo apt install python3-colcon-common-extensions python3-numpy ros-jazzy-ros-base \
+    ros-jazzy-pointcloud-to-laserscan ros-jazzy-slam-toolbox \
+    ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-rviz2
 REPO="$PWD"
-mkdir -p "$HOME/go2_sim_ws"
-cd "$HOME/go2_sim_ws"
+mkdir -p "$HOME/go2_jazzy_ws"
+cd "$HOME/go2_jazzy_ws"
 colcon build --base-paths "$REPO"/{go2_core,go2_perception,go2_slam,go2_navigation} \
     --cmake-args -DGO2_SIM_ONLY=ON
 source install/setup.bash
 cd "$REPO"
 python3 -m simulation.check_bridge
+python3 -m simulation.check_nav
 ```
 
-`GO2_SIM_ONLY=ON` 只安装仿真 launch、参数和 RViz 配置，不编译 Unitree 运动控制或摄像头程序。实机保留默认构建方式。最后一条命令使用独立的本机 DDS 域 91 和合成数据，核对时钟、位姿、TF、图像、点云、激光扫描及速度超时。完整安装后应看到四条 `PASS`，若提示跳过扫描测试，请检查点云转换包。
+`GO2_SIM_ONLY=ON` 只安装仿真 launch、参数和 RViz 配置，不编译 Unitree 运动控制或摄像头程序。实机保留默认构建方式。
+
+| 验证 | 输入和通过条件 |
+| --- | --- |
+| `simulation.check_bridge` | 本机 DDS 域 91。用合成状态验证时钟、XYZW 位姿、TF、图像、点云、扫描转换和速度超时。应看到四条 `PASS`。 |
+| `simulation.check_nav` | 本机 DDS 域 92。自动启动 ROS 栈，以合成房间点云建图，检查 `map → odom`、节点激活、路径规划和速度话题。需要完整的 Jazzy Nav2（已在 1.3.13 验证）。 |
 
 ## 3. 运行
 
 **终端 A** 在本仓库根目录启动仿真。仿真端和 ROS 端应使用相同且与实机隔离的 `ROS_DOMAIN_ID`。示例使用 42。
 
 ```bash
-conda activate go2-isaac51
+source "$HOME/IsaacLab-3.0.0/.venv/bin/activate"
 export ROS_DOMAIN_ID=42
 bash simulation/run.sh
 ```
@@ -66,8 +69,8 @@ bash simulation/run.sh
 **终端 B** 在系统 ROS 环境启动点云转换、SLAM、Nav2 和 RViz。无显示器可在命令末尾加 `rviz:=false`。
 
 ```bash
-source /opt/ros/humble/setup.bash
-source "$HOME/go2_sim_ws/install/setup.bash"
+source /opt/ros/jazzy/setup.bash
+source "$HOME/go2_jazzy_ws/install/setup.bash"
 export ROS_DOMAIN_ID=42
 ros2 launch go2_core go2_sim_startup.launch.py
 ```
@@ -79,7 +82,7 @@ ros2 launch go2_core go2_sim_startup.launch.py
 另开系统 ROS 终端逐条执行。预期时钟推进，扫描坐标系为 `base_link`，地图宽高非零，导航节点为 `active`，最终可查到 `map → odom → base_link`。最后一条命令会持续输出，按 Ctrl+C 结束。
 
 ```bash
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 ros2 topic echo /clock --once
 ros2 topic echo /scan --once --field header
@@ -97,10 +100,14 @@ ros2 run tf2_ros tf2_echo map base_link
 | `/unitree_go2/front_cam/color_image` | `sensor_msgs/Image` | `unitree_go2/front_cam`, RGB8 |
 | `/scan` | `sensor_msgs/LaserScan` | `base_link` |
 | `/map` | `nav_msgs/OccupancyGrid` | `map` |
-| `/cmd_vel` → `/unitree_go2/cmd_vel` | `geometry_msgs/Twist` | Nav2 → topic_tools → Go2 |
+| `/unitree_go2/cmd_vel` | `geometry_msgs/Twist` | Nav2 → collision_monitor → Go2 |
 
-- Isaac 使用同一仿真时钟发布位姿、里程计与 TF。SLAM Toolbox 单独负责 `map → odom`。导航端只转发 Humble Nav2 的最终速度，避免干扰内部速度平滑器。
-- 若没有 `/scan`，先看 `ros2 topic hz /unitree_go2/lidar/point_cloud`。无点云时检查 NVIDIA 资产访问、[RTX 雷达](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/sensors/isaacsim_sensors_rtx_lidar.html)和 GPU 渲染。已有点云时检查 `ros2 run tf2_ros tf2_echo base_link unitree_go2/lidar_frame` 及两端的 DDS 域。
-- 若出现 `rclpy`、`libtf2.so` 或 Python ABI 错误，检查终端 A 是否加载过系统 ROS。请用 [run.sh](../simulation/run.sh) 启动，它只为当前进程设置内置 Humble 的动态库路径。
+- Isaac 使用同一仿真时钟发布位姿、里程计与 TF。SLAM Toolbox 单独负责 `map → odom`。Jazzy 导航端沿用系统 Nav2 的 MPPI 控制器，速度路径为 `cmd_vel_nav → cmd_vel_smoothed → /unitree_go2/cmd_vel`。
+- 若没有 `/scan`，先看 `ros2 topic hz /unitree_go2/lidar/point_cloud`。无点云时检查 NVIDIA 资产访问、[RTX 雷达](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/sensors/isaacsim_sensors_rtx_lidar.html)和 GPU 渲染。已有点云时检查 `ros2 run tf2_ros tf2_echo base_link unitree_go2/lidar_frame` 及两端的 DDS 域。
+- 若出现 `rclpy`、`libtf2.so` 或 Python ABI 错误，检查终端 A 是否加载过系统 ROS。请用 [run.sh](../simulation/run.sh) 启动，它只为当前进程设置内置 Jazzy 的动态库路径。
+
+## 5. 切回 5.1
+
+本地工作副本中保留了 `refactor/isaac-sim-5.1` 分支。停止两个进程并保存本地改动后，执行 `git switch refactor/isaac-sim-5.1`，按该分支指南使用独立的 Python 3.11 环境及 Humble 工作区。执行 `git switch refactor/isaac-sim-6.2` 可返回本版。
 
 

@@ -43,10 +43,11 @@ def load_actor(device: str, checkpoint: Path = CHECKPOINT) -> nn.Module:
 
 def observation(data, scanner, command: torch.Tensor, previous: torch.Tensor) -> torch.Tensor:
     """48 proprioceptive/command values followed by the 17 × 11 terrain scan."""
-    heights = scanner.pos_w[:, 2:3] - scanner.ray_hits_w[..., 2] - 0.5
+    heights = scanner.pos_w.torch[:, 2:3] - scanner.ray_hits_w.torch[..., 2] - 0.5
     return torch.cat((
-        data.root_lin_vel_b, data.root_ang_vel_b, data.projected_gravity_b, command,
-        data.joint_pos - data.default_joint_pos, data.joint_vel - data.default_joint_vel,
+        data.root_lin_vel_b.torch, data.root_ang_vel_b.torch, data.projected_gravity_b.torch, command,
+        data.joint_pos.torch - data.default_joint_pos.torch,
+        data.joint_vel.torch - data.default_joint_vel.torch,
         previous, heights.clamp(-1.0, 1.0),
     ), dim=1)
 

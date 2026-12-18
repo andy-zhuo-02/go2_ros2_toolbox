@@ -22,9 +22,12 @@ from .bridge import Go2Bridge, STOP, point_cloud
 T = 5_123_456_789
 RGB = np.arange(60, dtype=np.uint8).reshape(4, 5, 3)
 XYZ = np.array([[2., 0., 0.], [0., 1., 0.], [0., 2., 1.2]], dtype=np.float32)
-MOVE = (0.125, -0.25, 0.375)
+MOVE = (0.125, 0.0, 0.375)
 POSITION = (1.25, -2.75, 0.375)
-QUAT_XYZW = (0.0, 0.0, 0.6, 0.8)
+# Compose yaw (z=0.6, w=0.8) with roll to verify that the scan stays level.
+ROLL = 0.2
+S, C = math.sin(ROLL / 2), math.cos(ROLL / 2)
+QUAT_XYZW = (0.8 * S, 0.6 * S, 0.6 * C, 0.8 * C)
 LINEAR = (0.25, -0.5, 0.0)
 ANGULAR = (0.0, 0.125, -0.25)
 STATE = (POSITION + QUAT_XYZW, LINEAR, ANGULAR)
@@ -74,7 +77,12 @@ def observe(pipe, private_cmd, use_scan):
     assert (q.x, q.y, q.z, q.w) == QUAT_XYZW
     assert as_tuple(odom.twist.twist.linear) == LINEAR
     assert as_tuple(odom.twist.twist.angular) == ANGULAR
-    tf, = messages['/tf'].transforms
+    dynamic = {t.child_frame_id: t for t in messages['/tf'].transforms}
+    tf = dynamic['base_link']
+    level = dynamic['base_scan']
+    assert level.header == pose.header and as_tuple(level.transform.translation) == POSITION
+    np.testing.assert_allclose(as_tuple(level.transform.rotation), (0., 0., 0.6), atol=1e-6)
+    np.testing.assert_allclose(level.transform.rotation.w, 0.8)
     assert tf.header == pose.header and tf.child_frame_id == 'base_link'
     assert as_tuple(tf.transform.translation) == POSITION and tf.transform.rotation == q
     tf_static = {t.child_frame_id: t for t in messages['/tf_static'].transforms}
@@ -95,8 +103,10 @@ def observe(pipe, private_cmd, use_scan):
     print('PASS: interprocess DDS clock, pose, odometry, dynamic/static TF, RGB and XYZ bytes', flush=True)
     if use_scan:
         scan = messages['/scan']
-        assert scan.header.frame_id == 'base_link' and stamp_ns(scan.header.stamp) == T
-        np.testing.assert_allclose(sorted(r for r in scan.ranges if math.isfinite(r)), [math.hypot(0.2, 1.0), 2.2], rtol=1e-5)
+        assert scan.header.frame_id == 'base_scan' and stamp_ns(scan.header.stamp) == T
+        offset = -0.2 * math.sin(ROLL)
+        expected = [math.hypot(0.2, math.cos(ROLL) + offset), math.hypot(2.2, offset)]
+        np.testing.assert_allclose(sorted(r for r in scan.ranges if math.isfinite(r)), expected, rtol=1e-5)
         print('PASS: ROS pointcloud_to_laserscan transformed ranges, height filtering, frame, timestamp', flush=True)
     pipe.send('ready')
     while pipe.poll(5):
@@ -151,6 +161,8 @@ def main():
                 if time.monotonic() > deadline:
                     raise AssertionError(f'Expected {expected}, received {node.command}')
                 time.sleep(0.01)
+        send((MOVE[0], -0.25, MOVE[2]), MOVE)
+        send((0., 0.4, 0.), STOP)
         send(MOVE, MOVE)
         node.publish_state(T + 499_999_999, *STATE)
         assert node.velocity() == MOVE
@@ -160,7 +172,7 @@ def main():
         send((math.nan, 0., 0.), STOP)
         send(MOVE, MOVE)
         send((0., -math.inf, 0.), STOP)
-        print('PASS: private Twist input, expiry at exactly 500 ms simulation time, NaN/Inf stop', flush=True)
+        print('PASS: zero lateral command, expiry at exactly 500 ms simulation time, NaN/Inf stop', flush=True)
         server.send('stop')
         observer.join(5)
         assert observer.exitcode == 0

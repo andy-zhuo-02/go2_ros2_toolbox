@@ -15,7 +15,7 @@ def generate_launch_description():
             ],
             parameters=[{
                 'use_sim_time': True,
-                'target_frame': 'base_link',
+                'target_frame': 'base_scan',
                 'transform_tolerance': 0.01,
                 'min_height': -0.1,
                 'max_height': 1.0,

@@ -101,7 +101,7 @@ def main():
             time.sleep(max(0., 0.025 - (time.monotonic() - start)))
         else:
             raise TimeoutError((states, list(messages)))
-        assert messages['scan'].header.frame_id == 'base_link'
+        assert messages['scan'].header.frame_id == 'base_scan'
         assert messages['grid'].header.frame_id == 'map'
         assert messages['grid'].info.width > 20 and messages['grid'].info.height > 20
         for topic in ['/cmd_vel_nav', '/cmd_vel_smoothed', '/unitree_go2/cmd_vel', '/unitree_go2/odom']:

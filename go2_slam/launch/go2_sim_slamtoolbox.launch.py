@@ -13,7 +13,7 @@ def generate_launch_description():
     slam_launch = os.path.join(
         get_package_share_directory('slam_toolbox'), 'launch', 'online_async_launch.py'
     )
-    # SLAM reads odom -> base_link from TF and publishes map -> odom.
+    # SLAM reads odom -> base_scan from TF and publishes map -> odom.
     return LaunchDescription([
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(slam_launch),

@@ -1,7 +1,7 @@
 """ROS 2 messages and TF. Import after enabling isaacsim.ros2.bridge."""
 
 from array import array
-from math import isfinite
+from math import atan2, cos, isfinite, sin
 
 import numpy as np
 import rclpy
@@ -65,7 +65,9 @@ class Go2Bridge(Node):
 
     def _on_command(self, msg):
         values = (msg.linear.x, msg.linear.y, msg.angular.z)
-        self.command = values if all(map(isfinite, values)) else STOP
+        # The policy takes (forward, lateral, yaw). Validate the entire input
+        # before discarding strafe commands, including non-finite lateral input.
+        self.command = (msg.linear.x, 0.0, msg.angular.z) if all(map(isfinite, values)) else STOP
         self.expires_ns = self.now_ns + 500_000_000
 
     def velocity(self):
@@ -91,7 +93,14 @@ class Go2Bridge(Node):
         odom.twist.twist.linear = Vector3(x=vx, y=vy, z=vz)
         odom.twist.twist.angular = Vector3(x=wx, y=wy, z=wz)
         self.odom_pub.publish(odom)
-        self.tf.sendTransform(transform(header, "base_link", xyz, rotation))
+        # Keep the 2-D scan level as the torso pitches and rolls during gait.
+        # Raw sensor frames and the published odometry retain the full attitude.
+        half_yaw = 0.5 * atan2(2 * (w*z + x*y), 1 - 2 * (y*y + z*z))
+        level = Quaternion(z=sin(half_yaw), w=cos(half_yaw))
+        self.tf.sendTransform([
+            transform(header, "base_link", xyz, rotation),
+            transform(header, "base_scan", xyz, level),
+        ])
         return stamp
 
     def publish_image(self, stamp, rgb):

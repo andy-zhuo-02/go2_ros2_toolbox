@@ -69,12 +69,13 @@ def keyboard_input():
             return (interface.get_keyboard_value(keyboard, positive)
                     - interface.get_keyboard_value(keyboard, negative))
 
-        return axis(keys.W, keys.S), axis(keys.A, keys.D), axis(keys.Z, keys.C)
+        return axis(keys.W, keys.S), 0.0, axis(keys.Z, keys.C)
 
     return read
 
 
 def run(sim, args, stack):
+    import omni.timeline
     import rclpy
     import torch
     import isaaclab.sim as sim_utils
@@ -87,8 +88,15 @@ def run(sim, args, stack):
     from .sensors import Sensors
 
     actor = load_actor(sim.device)
-    sim.set_camera_view(eye=(-4.5, -3.0, 3.5), target=(0.0, 0.0, 0.3))
+    if sim.has_gui:
+        sim.set_camera_view(eye=(2.1, -3.5, 5.6), target=(2.1, 0.6, 0.2))
+    else:
+        sim.set_camera_view(eye=(-4.5, -3.0, 3.5), target=(0.0, 0.0, 0.3))
     robot, scanner = create_scene(sim_utils)
+    # Kit's default short timeline loops during a run. RTX lidar stops
+    # delivering scans after the first wrap even while PhysX keeps stepping.
+    timeline = omni.timeline.get_timeline_interface()
+    timeline.set_end_time(max(timeline.get_end_time(), 86400.0))
     sim.reset()
     data = robot.data
     robot.write_root_pose_to_sim_index(root_pose=data.default_root_pose.torch.clone())
@@ -107,8 +115,8 @@ def run(sim, args, stack):
     bridge = Go2Bridge(camera=not args.no_camera)
     stack.callback(bridge.destroy_node)
     previous = torch.zeros_like(data.default_joint_pos.torch)
-    step = clouds = images = 0
-    print("Go2 ready. Use W/S, A/D, Z/C or /unitree_go2/cmd_vel.", flush=True)
+    step = clouds = images = last_cloud_step = 0
+    print("Go2 ready. Use W/S, Z/C or /unitree_go2/cmd_vel.", flush=True)
     while sim.is_running() and rclpy.ok() and not sim.is_stopped():
         start = monotonic()
         velocity = bridge.velocity()
@@ -132,6 +140,8 @@ def run(sim, args, stack):
             # The helper also handles headless rendering and deduplicates Kit updates.
             ensure_isaac_rtx_render_update(force=True)
 
+        if not rclpy.ok():
+            break
         step += 1
         stamp = bridge.publish_state(
             step * STEP_NS, data.root_link_pose_w.torch[0].tolist(),
@@ -143,14 +153,15 @@ def run(sim, args, stack):
         if points is not None:
             bridge.cloud_pub.publish(point_cloud(stamp, points))
             clouds += 1
+            last_cloud_step = step
         if step % CAMERA_INTERVAL == 0:
             rgb = sensors.rgb()
             if rgb is not None:
                 bridge.publish_image(stamp, rgb)
                 images += 1
         if args.smoke_test and step == 200:
-            if not clouds or (not args.no_camera and not images):
-                raise RuntimeError(f"Missing sensor output after {step} steps ({clouds} clouds, {images} images)")
+            if clouds < 20 or step - last_cloud_step > 20 or (not args.no_camera and not images):
+                raise RuntimeError(f"Insufficient or stale sensor output after {step} steps ({clouds} clouds, {images} images)")
             pose = data.root_link_pose_w.torch
             if not torch.isfinite(pose).all() or pose[0, 2] < 0.15 or data.projected_gravity_b.torch[0, 2] > -0.5:
                 raise RuntimeError("Go2 did not remain upright. Check the robot asset and policy.")
@@ -172,6 +183,12 @@ def main():
     parser.add_argument("--headless", action="store_true", help="Render sensors without a Kit window.")
     add_launcher_args(parser)
     args = parser.parse_args()
+    # Isaac Lab's minimal headless experience registers these extensions
+    # without enabling them. Load them before importing their Python APIs.
+    args.kit_args = (
+        "--enable isaacsim.core.experimental.utils --enable isaacsim.sensors.experimental.rtx "
+        "--/renderer/raytracingMotion/enabled=true " + (args.kit_args or "")
+    )
     args.require_kit = True
     args.enable_cameras = True
     if args.visualizer is None:

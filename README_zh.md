@@ -1,56 +1,52 @@
 # Go2 ROS2 Toolbox（中文说明）
 
+[English](./README.md)
 
-> 本文件为[英文原版 README](./README.md)的中文翻译，若有疑问请参考原文。
-
-[![ROS2](https://img.shields.io/badge/ROS2-Foxy-green.svg)](https://docs.ros.org/en/foxy/)
+[![Hardware · Foxy](https://img.shields.io/badge/Hardware-Foxy-green.svg)](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/foxy/asset/real_world_zh.md)
+[![Isaac Sim 5.1.0 · ROS 2 Humble](https://img.shields.io/badge/Isaac%20Sim%205.1.0-ROS%202%20Humble-3572a5.svg)](./asset/simulation_zh.md)
+[![Isaac Sim 6.2.0 · ROS 2 Jazzy](https://img.shields.io/badge/Isaac%20Sim%206.2.0-ROS%202%20Jazzy-76b900.svg)](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/main/asset/simulation_zh.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Ubuntu%2020.04-orange.svg)](https://ubuntu.com/)
 
-本项目是为 Unitree Go2 EDU 机器人开发的 ROS2 工具箱，提供 SLAM 与导航能力，实现自主运行。
+## Go2 EDU 实机建图与导航 · ROS 2 Foxy
+
+![Go2 在实地障碍场中行走，画面同时展示场地俯视图、RViz 和工作站视角](./asset/demo.gif)
+
+左侧俯视图展示了场地中围挡、立柱和箱体的布局。右上角是 RViz 地图，右下角是工作站视角。红框标出了 Go2 在三个画面中的位置。
+
+本工具箱使用 ROS 2、SLAM Toolbox 和 Nav2 为 Unitree Go2 EDU 建图和导航。Foxy 实机分支还支持激光点云累积和 GStreamer 相机推流。
+
+## 选择运行环境
+
+| 分支 | Ubuntu | ROS 2 | Go2 EDU 实机 | Isaac Sim | Isaac Lab | 仿真端 Python |
+| --- | --- | --- | --- | --- | --- | --- |
+| [foxy](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/foxy) | 20.04 | Foxy | [已测试 · 实机指南](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/foxy/asset/real_world_zh.md) | — | — | — |
+| [humble](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/humble) | 22.04 | Humble | 未测试 | [5.1.0 · 仿真指南](./asset/simulation_zh.md) | v2.3.2 | 3.11 |
+| [main](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/main) | 24.04 | Jazzy | 未测试 | [6.2.0 · 仿真指南](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/main/asset/simulation_zh.md) | v3.0.0 | 3.12 |
+
+实机测试仅覆盖 Go2 EDU 扩展坞自带计算机，固件版本为 v1.1.7。网线直连外部 PC 的方式未测试。
+
+## `humble` · 启动 Isaac Sim 5.1 与 ROS 2 Humble
+
+[仿真程序](./simulation/run.py)运行一台配有 RTX 激光雷达和可选前置 RGB 相机的 Go2。请为不同仿真版本分别创建 Python 环境和 ROS 2 工作空间。
+
+```bash
+git clone --branch humble https://github.com/andy-zhuo-02/go2_ros2_toolbox.git go2-humble
+cd go2-humble
+```
+
+按 [Isaac Sim 5.1 指南](./asset/simulation_zh.md)安装依赖并激活仿真环境。在仓库根目录运行以下测试，通过后再启动导航。
+
+```bash
+bash simulation/run.sh --headless --smoke-test
+```
+
+按 **W/S** 前进或后退，按 **Z/C** 左转或右转。按 **A/D** 左右横移。
+
+## 贡献与维护
+
+Foxy 实机修复请提交到 `foxy`，Humble 和 Isaac Sim 5.1 的兼容性修复请提交到 `humble`，Jazzy 上的新功能请提交到 `main`。公共修复按需移植到相关分支，并在各分支分别验证。
 
 如果觉得本项目有用，请点个 Star ⭐️ 支持一下！
-
-<div align="center">
-  <img src="asset/demo.gif" alt="Go2 ROS2 Toolbox Demo" width="100%" style="background-color: #1a1a1a;">
-</div>
-
-## 🚀 功能特性
-
-- **激光雷达集成**：实时点云处理与累积
-- **相机支持**：基于 GStreamer 的相机采集与推流
-- **SLAM 能力**：集成 SLAM Toolbox 进行建图
-- **导航系统**：完整集成 Navigation2 实现自主导航
-- **原生 ROS2**：专为 ROS2 Foxy 生态构建
-
-## 🖥️ 仿真环境（Simulation）
-
-我们为 Unitree Go2 EDU 提供了基于 Isaac Sim 与 Isaac Lab 的仿真环境，便于在桌面环境中进行开发与调试。
-
-- **操作系统**：Ubuntu 22.04  
-- **ROS2**：Humble  
-- **Isaac Sim**：4.5  
-- **Isaac Lab**：2.1.0  
-
-完整的仿真环境安装与使用说明请参考文档：  
-👉 [仿真环境说明（Simulation，中文）](./asset/simulation_zh.md)
-
-## 🤖 实机环境（Real World）
-
-实机（真实机器人）部署与使用说明已拆分到单独文档中，涵盖前置条件、安装步骤、使用方法与开发说明等内容。
-
-请参考：  
-👉 [实机环境说明（Real World，中文）](./asset/real_world_zh.md)
-
-当前项目在以下真实环境中开发与测试：
-
-- **操作系统**：Ubuntu 20.04
-- **ROS2**：Foxy
-- **固件**：v1.1.7（已测试）
-
-## 🤝 贡献
-
-欢迎贡献代码！请随时提交 issue 或 pull request。
 
 ## 📄 许可证
 

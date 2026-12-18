@@ -21,6 +21,14 @@
   <depend>unitree_api</depend>
   <depend>go2_sport_api</depend>
 
+  <!-- Isaac Sim launch dependencies on Humble. -->
+  <exec_depend condition="$ROS_DISTRO == 'humble'">launch_ros</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'humble'">topic_tools</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'humble'">rviz2</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'humble'">go2_perception</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'humble'">go2_slam</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'humble'">go2_navigation</exec_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>

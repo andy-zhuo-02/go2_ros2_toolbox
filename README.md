@@ -1,49 +1,52 @@
 # Go2 ROS2 Toolbox
 
-[![ROS2](https://img.shields.io/badge/ROS2-Foxy-green.svg)](https://docs.ros.org/en/foxy/)
+[中文](./README_zh.md)
+
+[![Hardware · Foxy](https://img.shields.io/badge/Hardware-Foxy-green.svg)](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/foxy/asset/real_world.md)
+[![Isaac Sim 5.1.0 · ROS 2 Humble](https://img.shields.io/badge/Isaac%20Sim%205.1.0-ROS%202%20Humble-3572a5.svg)](./asset/simulation.md)
+[![Isaac Sim 6.2.0 · ROS 2 Jazzy](https://img.shields.io/badge/Isaac%20Sim%206.2.0-ROS%202%20Jazzy-76b900.svg)](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/main/asset/simulation.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Ubuntu%2020.04-orange.svg)](https://ubuntu.com/)
 
-[🇨🇳 中文版 README](./README_zh.md)
+## Go2 EDU hardware demo · ROS 2 Foxy
 
-A comprehensive ROS2 toolbox for Unitree Go2 EDU robot, providing SLAM and navigation capabilities for autonomous operation.
+![Go2 navigating a physical obstacle course with an overhead view, RViz map and station camera](./asset/demo.gif)
+
+The overhead view on the left shows how barriers, columns and boxes form the course. The red boxes mark Go2 in that view, on the RViz map (top right) and in the station camera feed (bottom right).
+
+Map and navigate with a Unitree Go2 EDU using ROS 2, SLAM Toolbox and Nav2. The Foxy hardware branch also provides lidar point cloud accumulation and GStreamer camera streaming.
+
+## Choose your environment
+
+| Branch | Ubuntu | ROS 2 | Go2 EDU hardware | Isaac Sim | Isaac Lab | Simulator Python |
+| --- | --- | --- | --- | --- | --- | --- |
+| [foxy](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/foxy) | 20.04 | Foxy | [Tested · Setup guide](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/foxy/asset/real_world.md) | — | — | — |
+| [humble](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/humble) | 22.04 | Humble | Untested | [5.1.0 · Setup guide](./asset/simulation.md) | v2.3.2 | 3.11 |
+| [main](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/main) | 24.04 | Jazzy | Untested | [6.2.0 · Setup guide](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/main/asset/simulation.md) | v3.0.0 | 3.12 |
+
+Hardware testing covered the Go2 EDU onboard expansion dock computer with firmware v1.1.7. An external PC connected by Ethernet remains untested.
+
+## `humble` · Run Isaac Sim 5.1 with ROS 2 Humble
+
+The [simulator](./simulation/run.py) runs one Go2 with RTX lidar and an optional front RGB camera. Use a separate Python environment and ROS 2 workspace for each simulator version.
+
+```bash
+git clone --branch humble https://github.com/andy-zhuo-02/go2_ros2_toolbox.git go2-humble
+cd go2-humble
+```
+
+Follow the [Isaac Sim 5.1 guide](./asset/simulation.md) to install dependencies and activate the simulator environment. Run this smoke test from the repository root before starting navigation.
+
+```bash
+bash simulation/run.sh --headless --smoke-test
+```
+
+Use **W/S** to walk forward or backward and **Z/C** to turn. Use **A/D** to strafe.
+
+## Contributing
+
+Target `foxy` for Foxy hardware fixes, `humble` for Humble and Isaac Sim 5.1 compatibility, and `main` for new development on Jazzy. Port shared fixes selectively and test each affected branch.
 
 If you find this project helpful, please give it a Star ⭐️ to support us!
-
-<div align="center">
-  <img src="asset/demo.gif" alt="Go2 ROS2 Toolbox Demo" width="100%" style="background-color: #1a1a1a;">
-</div>
-
-## 🚀 Features
-
-- **LiDAR Integration**: Real-time point cloud processing and accumulation
-- **Camera Support**: GStreamer-based camera capture and streaming
-- **SLAM Capabilities**: Integration with SLAM Toolbox for mapping
-- **Navigation Stack**: Full Navigation2 integration for autonomous navigation
-- **ROS2 Native**: Built specifically for ROS2 Foxy ecosystem
-
-## 🖥️Simulation
-
-We provide a simulation environment based on Isaac Sim and Isaac Lab for the Unitree Go2 EDU robot.
-
-- **OS**: Ubuntu 22.04
-- **ROS2**: Humble
-- **Isaac Sim**: 4.5
-- **Isaac Lab**: 2.1.0
-
-Please refer to [Simulation](./asset/simulation.md) for more details.
-
-## 🤖Real World
-
-The instruction for the real world installation is in [Real World](./asset/real_world.md) .
-
-- **OS**: Ubuntu 20.04
-- **ROS2**: Foxy
-- **Firmware**: v1.1.7
-
-## 🤝 Contributing
-
-We welcome contributions! Please feel free to submit issues and pull requests.
 
 ## 📄 License
 

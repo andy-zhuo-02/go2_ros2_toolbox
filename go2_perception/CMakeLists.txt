@@ -18,6 +18,15 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 
+option(GO2_SIM_ONLY "Install only the ROS 2 launch files and settings for Isaac Sim" OFF)
+if(GO2_SIM_ONLY)
+  install(FILES launch/go2_sim_pointcloud_process.launch.py
+    DESTINATION share/${PROJECT_NAME}/launch)
+  ament_package()
+  return()
+endif()
+
+
 find_package(laser_geometry REQUIRED)
 find_package(message_filters REQUIRED)
 find_package(rclcpp REQUIRED)

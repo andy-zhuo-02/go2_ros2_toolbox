@@ -1,8 +1,9 @@
 # Go2 ROS2 Toolbox
 
-[![ROS2](https://img.shields.io/badge/ROS2-Foxy-green.svg)](https://docs.ros.org/en/foxy/)
+[![Isaac Sim](https://img.shields.io/badge/Isaac%20Sim-6.2.0-76b900.svg)](./asset/simulation.md)
+[![Simulation ROS 2](https://img.shields.io/badge/Simulation-Jazzy-blue.svg)](https://docs.ros.org/en/jazzy/)
+[![Hardware ROS 2](https://img.shields.io/badge/Hardware-Foxy-green.svg)](./asset/real_world.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Ubuntu%2020.04-orange.svg)](https://ubuntu.com/)
 
 [🇨🇳 中文版 README](./README_zh.md)
 
@@ -20,106 +21,21 @@ If you find this project helpful, please give it a Star ⭐️ to support us!
 - **Camera Support**: GStreamer-based camera capture and streaming
 - **SLAM Capabilities**: Integration with SLAM Toolbox for mapping
 - **Navigation Stack**: Full Navigation2 integration for autonomous navigation
-- **ROS2 Native**: Built specifically for ROS2 Foxy ecosystem
+- **ROS 2**: Jazzy for simulation and Foxy for the original hardware stack
 
-## 📋 Prerequisites
+## 🖥️Simulation
 
-> **⚠️ Note: The features of this repository have only been tested on the onboard expansion dock computer of Go2 EDU. Compatibility and functionality on other environments (like PC wired to Go2 dock computer) have not been verified.**
+The [in-repo simulator](./simulation/run.py) targets **Isaac Sim 6.2.0, Isaac Lab v3.0.0 and Python 3.12** on Ubuntu 24.04. It runs one Go2 with RTX lidar and optional RGB. ROS 2 Jazzy runs SLAM Toolbox and Nav2 in a separate shell.
 
-This toolbox is developed and tested on Unitree Go2 EDU with the expansion dock environment:
+Follow the [installation and validation guide](./asset/simulation.md). After setup, run `bash simulation/run.sh --headless --smoke-test` from this checkout before launching navigation.
+
+## 🤖Real World
+
+The instruction for the real world installation is in [Real World](./asset/real_world.md).
 
 - **OS**: Ubuntu 20.04
 - **ROS2**: Foxy
-- **Firmware**: v1.1.7 (tested)
-
-## 🛠️ Installation
-
-### 1. Install Official Unitree ROS2 Package
-
-First, install the official Unitree ROS2 package:
-
-```bash
-# Follow the official installation guide
-# https://github.com/unitreerobotics/unitree_ros2
-```
-
-### 2. Install Dependencies
-
-#### ROS2 Packages
-
-```bash
-sudo apt-get install ros-foxy-navigation2 \
-                     ros-foxy-nav2-bringup \
-                     ros-foxy-pcl-ros \
-                     ros-foxy-tf-transformations \
-                     ros-foxy-slam-toolbox
-```
-
-### 3. Build the Workspace
-
-```bash
-# Create workspace
-mkdir -p go2_ros2_ws/src
-cd go2_ros2_ws/src
-
-# Clone repository
-git clone https://github.com/andy-zhuo-02/go2_ros2_toolbox.git
-
-# Build
-cd ..
-colcon build
-```
-
-## 🎯 Usage
-
-### Quick Start
-
-```bash
-# Source the workspace
-source install/setup.bash
-
-# Launch the robot
-ros2 launch go2_core go2_startup.launch.py
-```
-
-### SLAM Operations
-
-- **Map Serialization**: Save generated maps for later use
-- **Map Deserialization**: Load previously saved maps
-
-### Navigation
-
-1. Open RViz2
-2. Select the 'Navigation2 Goal' button
-3. Click on the map to set navigation goals
-4. Drag to adjust the target orientation
-
-## 🔧 Development
-
-### Frame Reference
-
-| Frame          | Description     | Source                      |
-| -------------- | --------------- | --------------------------- |
-| `/odom`      | Odometry frame  | Unitree Go2 odometry topic  |
-| `/map`       | Map frame       | SLAM Toolbox                |
-| `/base_link` | Base link frame | Unitree Go2 odometry topic |
-
-### ROS Topics
-
-#### Publishers
-
-| Component           | Topic                       | Type        | Frame     |
-| ------------------- | --------------------------- | ----------- | --------- |
-| Robot Pose          | `/utlidar/robot_pose`     | PoseStamped | `/odom` |
-| LiDAR (Unitree)     | `/utlidar/cloud_deskewed` | PointCloud2 | `/odom` |
-| LiDAR (Accumulated) | `/trans_cloud`            | PointCloud2 | `/odom` |
-| Camera Image        | `/camera/image_raw`       | Image       | -         |
-
-#### Subscribers
-
-| Component        | Topic        | Type  | Frame        |
-| ---------------- | ------------ | ----- | ------------ |
-| Velocity Command | `/cmd_vel`   | Twist | `/base_link` |
+- **Firmware**: v1.1.7
 
 ## 🤝 Contributing
 

@@ -49,3 +49,9 @@ qtcreator-*
 
 # Catkin custom files
 CATKIN_IGNORE
+
+# Editor-specific files
+.vscode/
+
+# Downloaded Go2 policy
+/simulation/.cache/

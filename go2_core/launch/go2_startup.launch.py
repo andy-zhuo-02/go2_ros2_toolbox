@@ -10,16 +10,16 @@ import os
 def generate_launch_description():
     ld = LaunchDescription()
 
-    # 获取包路径
+    # Get package paths
     go2_core_dir = get_package_share_directory('go2_core')
     go2_navigation_dir = get_package_share_directory('go2_navigation')
     go2_slam_dir = get_package_share_directory('go2_slam')
     go2_perception_dir = get_package_share_directory('go2_perception')
 
-    # 设置配置文件路径
+    # Set configuration file path
     rviz_config_path = os.path.join(go2_core_dir, 'config', 'default.rviz')
 
-    # 1. 启动基础节点
+    # 1. Launch base nodes
     go2_base_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             os.path.join(go2_core_dir, 'launch', 'go2_base.launch.py')
@@ -34,28 +34,28 @@ def generate_launch_description():
         }.items()
     )
 
-    # 2. 启动点云处理节点
+    # 2. Launch point cloud processing nodes
     pointcloud_process_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             os.path.join(go2_perception_dir, 'launch', 'go2_pointcloud_process.launch.py')
         ])
     )
 
-    # 3. 启动SLAM工具箱
+    # 3. Launch SLAM toolbox
     slam_toolbox_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             os.path.join(go2_slam_dir, 'launch', 'go2_slamtoolbox.launch.py')
         ])
     )
 
-    # 4. 启动导航系统
+    # 4. Launch navigation system
     nav2_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             os.path.join(go2_navigation_dir, 'launch', 'go2_nav2.launch.py')
         ])
     )
 
-    # 5. 启动可视化工具
+    # 5. Launch visualization tools
     rviz_node = Node(
         package='rviz2',
         executable='rviz2',

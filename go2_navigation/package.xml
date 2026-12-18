@@ -12,6 +12,11 @@
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
+  <!-- Isaac Sim launch dependencies on Jazzy. -->
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">launch_ros</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">nav2_bringup</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">nav2_common</exec_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>

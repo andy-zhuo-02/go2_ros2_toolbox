@@ -12,37 +12,37 @@ def generate_launch_description():
     ld.add_action(DeclareLaunchArgument(
         'video_enable',
         default_value='false',
-        description='是否启用视频功能'
+        description='Whether to enable video feature'
     ))
 
     ld.add_action(DeclareLaunchArgument(
         'tcp_enable',
         default_value='false',
-        description='是否启用TCP转发功能'
+        description='Whether to enable TCP relay feature'
     ))
 
     ld.add_action(DeclareLaunchArgument(
         'tcp_host',
         default_value='127.0.0.1',
-        description='TCP服务器主机地址'
+        description='TCP server host address'
     ))
 
     ld.add_action(DeclareLaunchArgument(
         'tcp_port',
         default_value='5432',
-        description='TCP服务器端口'
+        description='TCP server port'
     ))
 
     ld.add_action(DeclareLaunchArgument(
         'target_fps',
         default_value='30',
-        description='目标帧率'
+        description='Target frame rate'
     ))
 
     ld.add_action(DeclareLaunchArgument(
         'image_topic',
         default_value='/camera/image_raw',
-        description='图像发布话题'
+        description='Image publishing topic'
     ))
 
     go2_base_node = Node(

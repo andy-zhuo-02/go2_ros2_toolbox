@@ -9,11 +9,25 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>
+  
+  <depend>rclcpp</depend>
+  <depend>rclcpp_components</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_sensor_msgs</depend>
+  <depend>laser_geometry</depend>
+  <depend>message_filters</depend>
+  
   <exec_depend>python3</exec_depend>
   <exec_depend>rclpy</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
+
+  <!-- Isaac Sim launch dependencies on Jazzy. -->
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">launch_ros</exec_depend>
+  <exec_depend condition="$ROS_DISTRO == 'jazzy'">pointcloud_to_laserscan</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

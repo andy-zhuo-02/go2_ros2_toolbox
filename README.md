@@ -1,129 +1,47 @@
 # Go2 ROS2 Toolbox
 
-[![ROS2](https://img.shields.io/badge/ROS2-Foxy-green.svg)](https://docs.ros.org/en/foxy/)
+[中文](./README_zh.md)
+
+[![Hardware · Foxy](https://img.shields.io/badge/Hardware-Foxy-green.svg)](./asset/real_world.md)
+[![Isaac Sim 5.1.0 · ROS 2 Humble](https://img.shields.io/badge/Isaac%20Sim%205.1.0-ROS%202%20Humble-3572a5.svg)](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/humble/asset/simulation.md)
+[![Isaac Sim 6.2.0 · ROS 2 Jazzy](https://img.shields.io/badge/Isaac%20Sim%206.2.0-ROS%202%20Jazzy-76b900.svg)](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/main/asset/simulation.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Ubuntu%2020.04-orange.svg)](https://ubuntu.com/)
 
-[🇨🇳 中文版 README](./README_zh.md)
+## Go2 EDU hardware demo · ROS 2 Foxy
 
-A comprehensive ROS2 toolbox for Unitree Go2 EDU robot, providing SLAM and navigation capabilities for autonomous operation.
+![Go2 navigating a physical obstacle course with an overhead view, RViz map and station camera](./asset/demo.gif)
 
-If you find this project helpful, please give it a Star ⭐️ to support us!
+The overhead view on the left shows how barriers, columns and boxes form the course. The red boxes mark Go2 in that view, on the RViz map (top right) and in the station camera feed (bottom right).
 
-<div align="center">
-  <img src="asset/demo.gif" alt="Go2 ROS2 Toolbox Demo" width="100%" style="background-color: #1a1a1a;">
-</div>
+Map and navigate with a Unitree Go2 EDU using ROS 2, SLAM Toolbox and Nav2. The Foxy hardware branch also provides lidar point cloud accumulation and GStreamer camera streaming.
 
-## 🚀 Features
+## Choose your environment
 
-- **LiDAR Integration**: Real-time point cloud processing and accumulation
-- **Camera Support**: GStreamer-based camera capture and streaming
-- **SLAM Capabilities**: Integration with SLAM Toolbox for mapping
-- **Navigation Stack**: Full Navigation2 integration for autonomous navigation
-- **ROS2 Native**: Built specifically for ROS2 Foxy ecosystem
+| Branch | Ubuntu | ROS 2 | Go2 EDU hardware | Isaac Sim | Isaac Lab | Simulator Python |
+| --- | --- | --- | --- | --- | --- | --- |
+| [foxy](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/foxy) | 20.04 | Foxy | [Tested · Setup guide](./asset/real_world.md) | — | — | — |
+| [humble](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/humble) | 22.04 | Humble | Untested | [5.1.0 · Setup guide](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/humble/asset/simulation.md) | v2.3.2 | 3.11 |
+| [main](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/main) | 24.04 | Jazzy | Untested | [6.2.0 · Setup guide](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/main/asset/simulation.md) | v3.0.0 | 3.12 |
 
-## 📋 Prerequisites
+Hardware testing covered the Go2 EDU onboard expansion dock computer with firmware v1.1.7. An external PC connected by Ethernet remains untested.
 
-> **⚠️ Note: The features of this repository have only been tested on the onboard expansion dock computer of Go2 EDU. Compatibility and functionality on other environments (like PC wired to Go2 dock computer) have not been verified.**
+## `foxy` · Run on the robot
 
-This toolbox is developed and tested on Unitree Go2 EDU with the expansion dock environment:
+Follow the [Foxy hardware guide](./asset/real_world.md) to install the Unitree packages, clone the `foxy` branch into your ROS 2 workspace and build it. This branch maintains the robot drivers, lidar processing, camera streaming, mapping and navigation.
 
-- **OS**: Ubuntu 20.04
-- **ROS2**: Foxy
-- **Firmware**: v1.1.7 (tested)
-
-## 🛠️ Installation
-
-### 1. Install Official Unitree ROS2 Package
-
-First, install the official Unitree ROS2 package:
+After building, run these commands on the onboard computer.
 
 ```bash
-# Follow the official installation guide
-# https://github.com/unitreerobotics/unitree_ros2
-```
-
-### 2. Install Dependencies
-
-#### ROS2 Packages
-
-```bash
-sudo apt-get install ros-foxy-navigation2 \
-                     ros-foxy-nav2-bringup \
-                     ros-foxy-pcl-ros \
-                     ros-foxy-tf-transformations \
-                     ros-foxy-slam-toolbox
-```
-
-### 3. Build the Workspace
-
-```bash
-# Create workspace
-mkdir -p go2_ros2_ws/src
-cd go2_ros2_ws/src
-
-# Clone repository
-git clone https://github.com/andy-zhuo-02/go2_ros2_toolbox.git
-
-# Build
-cd ..
-colcon build
-```
-
-## 🎯 Usage
-
-### Quick Start
-
-```bash
-# Source the workspace
+cd ~/go2_ros2_ws
 source install/setup.bash
-
-# Launch the robot
 ros2 launch go2_core go2_startup.launch.py
 ```
 
-### SLAM Operations
+## Contributing
 
-- **Map Serialization**: Save generated maps for later use
-- **Map Deserialization**: Load previously saved maps
+Target `foxy` for Foxy hardware fixes, `humble` for Humble and Isaac Sim 5.1 compatibility, and `main` for new development on Jazzy. Port shared fixes selectively and test each affected branch.
 
-### Navigation
-
-1. Open RViz2
-2. Select the 'Navigation2 Goal' button
-3. Click on the map to set navigation goals
-4. Drag to adjust the target orientation
-
-## 🔧 Development
-
-### Frame Reference
-
-| Frame          | Description     | Source                      |
-| -------------- | --------------- | --------------------------- |
-| `/odom`      | Odometry frame  | Unitree Go2 odometry topic  |
-| `/map`       | Map frame       | SLAM Toolbox                |
-| `/base_link` | Base link frame | Unitree Go2 odometry topic |
-
-### ROS Topics
-
-#### Publishers
-
-| Component           | Topic                       | Type        | Frame     |
-| ------------------- | --------------------------- | ----------- | --------- |
-| Robot Pose          | `/utlidar/robot_pose`     | PoseStamped | `/odom` |
-| LiDAR (Unitree)     | `/utlidar/cloud_deskewed` | PointCloud2 | `/odom` |
-| LiDAR (Accumulated) | `/trans_cloud`            | PointCloud2 | `/odom` |
-| Camera Image        | `/camera/image_raw`       | Image       | -         |
-
-#### Subscribers
-
-| Component        | Topic        | Type  | Frame        |
-| ---------------- | ------------ | ----- | ------------ |
-| Velocity Command | `/cmd_vel`   | Twist | `/base_link` |
-
-## 🤝 Contributing
-
-We welcome contributions! Please feel free to submit issues and pull requests.
+If you find this project helpful, please give it a Star ⭐️ to support us!
 
 ## 📄 License
 

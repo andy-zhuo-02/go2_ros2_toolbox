@@ -2,6 +2,8 @@
 
 [中文](simulation_zh.md) · [Project README](../README.md)
 
+Use the [`main` branch](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/main). See the [README](../README.md) for the clone command.
+
 Target **Ubuntu 24.04 x86_64, Isaac Sim 6.2.0, Isaac Lab v3.0.0, Python 3.12 and ROS 2 Jazzy**. The [Lab 3.0 release](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0) targets PyTorch 2.11 with CUDA 13.0. Install the combination from its lockfile. The [Isaac Sim 6.2 ROS guide](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/install_ros.html) covers Ubuntu 24.04 with Jazzy.
 
 The [local runner](../simulation/run.py) replaces the external 4.5 launch script. It runs one Go2 in a small room with walls and obstacles, using the original locomotion policy, keyboard control, RTX lidar and optional front RGB camera. The external simulator's multi-robot setups, scene library, depth and semantic segmentation interfaces are outside this runner's scope.
@@ -47,7 +49,7 @@ python3 -m simulation.check_bridge
 python3 -m simulation.check_nav
 ```
 
-`GO2_SIM_ONLY=ON` installs the simulation launch files, parameters and RViz configuration. It skips Unitree hardware and video builds. The default build still supports the physical robot.
+`GO2_SIM_ONLY=ON` installs the simulation launch files, parameters and RViz configuration. It skips Unitree hardware and video builds. Hardware operation on ROS 2 Jazzy is untested.
 
 | Check | Inputs and expected results |
 | --- | --- |

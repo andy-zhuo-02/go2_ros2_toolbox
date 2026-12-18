@@ -1,4 +1,8 @@
-# 实机环境（Real World）
+# Go2 EDU 实机部署 · ROS 2 Foxy
+
+[English](real_world.md) · [返回主页](../README_zh.md)
+
+> 本指南适用于 [`foxy` 分支](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/foxy/asset/real_world_zh.md)。ROS 2 Jazzy 实机运行未测试。
 
 本节介绍在 **真实 Unitree Go2 EDU 机器人** 上部署与使用本 ROS2 工具箱的流程，包括前置条件、安装步骤、使用方法以及开发相关的坐标系与话题说明。
 
@@ -65,7 +69,7 @@ mkdir -p ~/go2_ros2_ws/src
 cd ~/go2_ros2_ws/src
 
 # 克隆本仓库
-git clone https://github.com/andy-zhuo-02/go2_ros2_toolbox.git
+git clone --branch foxy https://github.com/andy-zhuo-02/go2_ros2_toolbox.git
 
 # 编译
 cd ..

@@ -1,4 +1,8 @@
-# Real World
+# Go2 EDU hardware · ROS 2 Foxy
+
+[中文](real_world_zh.md) · [Project README](../README.md)
+
+> This guide uses the [`foxy` branch](https://github.com/andy-zhuo-02/go2_ros2_toolbox/blob/foxy/asset/real_world.md). Go2 EDU hardware on ROS 2 Jazzy is untested.
 
 ## 🚀 Features
 
@@ -41,15 +45,21 @@ sudo apt-get install ros-foxy-navigation2 \
                      ros-foxy-slam-toolbox
 ```
 
+#### Optional Python tools
+
+```bash
+pip3 install transforms3d
+```
+
 ### 3. Build the Workspace
 
 ```bash
 # Create workspace
-mkdir -p go2_ros2_ws/src
-cd go2_ros2_ws/src
+mkdir -p ~/go2_ros2_ws/src
+cd ~/go2_ros2_ws/src
 
 # Clone repository
-git clone https://github.com/andy-zhuo-02/go2_ros2_toolbox.git
+git clone --branch foxy https://github.com/andy-zhuo-02/go2_ros2_toolbox.git
 
 # Build
 cd ..
@@ -62,6 +72,7 @@ colcon build
 
 ```bash
 # Source the workspace
+cd ~/go2_ros2_ws
 source install/setup.bash
 
 # Launch the robot

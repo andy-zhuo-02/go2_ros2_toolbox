@@ -2,6 +2,8 @@
 
 [English](simulation.md) · [返回主页](../README_zh.md)
 
+请使用 [`main` 分支](https://github.com/andy-zhuo-02/go2_ros2_toolbox/tree/main)，克隆命令见 [README](../README_zh.md)。
+
 目标环境为 **Ubuntu 24.04 x86_64、Isaac Sim 6.2.0、Isaac Lab v3.0.0、Python 3.12、ROS 2 Jazzy**。[Lab 3.0 的发布说明](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)指定了 PyTorch 2.11 与 CUDA 13.0。这里使用上游锁文件安装完整组合。[Isaac Sim 6.2 的 ROS 指南](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/install_ros.html)提供了 Ubuntu 24.04 + Jazzy 的安装路径。
 
 原指南从外部仓库启动 4.5 仿真。现在用[本仓库的入口](../simulation/run.py)运行一台 Go2，在带墙壁和障碍物的房间里验证行走、建图和导航。保留原行走策略、键盘控制、RTX 点云和前置 RGB。外部项目的多机器人、场景库、深度及语义分割接口不在此入口中。
@@ -47,7 +49,7 @@ python3 -m simulation.check_bridge
 python3 -m simulation.check_nav
 ```
 
-`GO2_SIM_ONLY=ON` 只安装仿真 launch、参数和 RViz 配置，不编译 Unitree 运动控制或摄像头程序。实机保留默认构建方式。
+`GO2_SIM_ONLY=ON` 只安装仿真 launch、参数和 RViz 配置，不编译 Unitree 运动控制或摄像头程序。ROS 2 Jazzy 实机运行未测试。
 
 | 验证 | 输入和通过条件 |
 | --- | --- |

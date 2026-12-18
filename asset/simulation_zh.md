@@ -64,7 +64,7 @@ export ROS_DOMAIN_ID=42
 bash simulation/run.sh
 ```
 
-仿真窗口获得焦点后，W/S 前进或后退，A/D 向左或向右平移，Z/C 左转或右转。按键期间优先使用键盘，松开后恢复 ROS 输入。ROS 速度超过 0.5 秒仿真时间未刷新将归零。无显示器可加 `--headless`。
+仿真窗口获得焦点后，W/S 前进或后退，Z/C 左转或右转。仿真器会忽略横移指令（`linear.y`）。迈步时，里程计测得的机身横向速度仍可能有小幅波动。按键期间优先使用键盘，松开后恢复 ROS 输入。ROS 速度超过 0.5 秒仿真时间未刷新将归零。无显示器可加 `--headless`。
 
 **终端 B** 在系统 ROS 环境启动点云转换、SLAM、Nav2 和 RViz。无显示器可在命令末尾加 `rviz:=false`。
 
@@ -79,7 +79,7 @@ ros2 launch go2_core go2_sim_startup.launch.py
 
 ## 4. 验证接口
 
-另开系统 ROS 终端逐条执行。预期时钟推进，扫描坐标系为 `base_link`，地图宽高非零，导航节点为 `active`，最终可查到 `map → odom → base_link`。最后一条命令会持续输出，按 Ctrl+C 结束。
+另开系统 ROS 终端逐条执行。预期时钟推进，扫描坐标系为 `base_scan`，地图宽高非零，导航节点为 `active`，最终可查到 `map → odom → base_link`。最后一条命令会持续输出，按 Ctrl+C 结束。
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -98,16 +98,18 @@ ros2 run tf2_ros tf2_echo map base_link
 | `/unitree_go2/odom` | `nav_msgs/Odometry` | `odom → base_link` |
 | `/unitree_go2/lidar/point_cloud` | `sensor_msgs/PointCloud2` | `unitree_go2/lidar_frame` |
 | `/unitree_go2/front_cam/color_image` | `sensor_msgs/Image` | `unitree_go2/front_cam`, RGB8 |
-| `/scan` | `sensor_msgs/LaserScan` | `base_link` |
+| `/scan` | `sensor_msgs/LaserScan` | `base_scan` |
 | `/map` | `nav_msgs/OccupancyGrid` | `map` |
 | `/unitree_go2/cmd_vel` | `geometry_msgs/Twist` | Nav2 → collision_monitor → Go2 |
 
-- Isaac 使用同一仿真时钟发布位姿、里程计与 TF。SLAM Toolbox 单独负责 `map → odom`。Jazzy 导航端沿用系统 Nav2 的 MPPI 控制器，速度路径为 `cmd_vel_nav → cmd_vel_smoothed → /unitree_go2/cmd_vel`。
+- Isaac 使用同一仿真时钟发布位姿、里程计与 TF。SLAM Toolbox 单独负责 `map → odom`。`base_scan` 跟随机身的位置与航向，在机身俯仰或侧倾时保持水平。原始点云仍使用雷达坐标系。Nav2 的 MPPI 控制器使用 `DiffDrive` 运动模型，`vy_max=0.0`。速度路径为 `cmd_vel_nav → cmd_vel_smoothed → /unitree_go2/cmd_vel`。
 - 若没有 `/scan`，先看 `ros2 topic hz /unitree_go2/lidar/point_cloud`。无点云时检查 NVIDIA 资产访问、[RTX 雷达](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/sensors/isaacsim_sensors_rtx_lidar.html)和 GPU 渲染。已有点云时检查 `ros2 run tf2_ros tf2_echo base_link unitree_go2/lidar_frame` 及两端的 DDS 域。
 - 若出现 `rclpy`、`libtf2.so` 或 Python ABI 错误，检查终端 A 是否加载过系统 ROS。请用 [run.sh](../simulation/run.sh) 启动，它只为当前进程设置内置 Jazzy 的动态库路径。
 
-## 5. 切回 5.1
+## 5. 复现演示路线
 
-本地工作副本中保留了 `refactor/isaac-sim-5.1` 分支。停止两个进程并保存本地改动后，执行 `git switch refactor/isaac-sim-5.1`，按该分支指南使用独立的 Python 3.11 环境及 Humble 工作区。执行 `git switch refactor/isaac-sim-6.2` 可返回本版。
+从默认场景的起点开始，等待地图出现并确认导航节点已激活。在 RViz 中设置一个位于蓝色障碍物后方的目标。录制时使用的目标在 `map` 坐标系下为 `x = 4.65 m`、`y = 1.45 m`、航向 `0.85 rad`。Nav2 自行规划绕行路线。初始地图和步态会影响实际路径。
 
+[演示视频](go2-navigation.mp4)中的蓝线由录制时额外订阅的 `/unitree_go2/odom` 绘制。默认 RViz 配置以箭头显示里程计位姿。可对照[绕障截图](go2-detour.png)和[本次生成的地图](go2-map.png)。
 
+本指南对应 `main` 上的 Isaac Sim 6.2。旧版 Isaac Sim 5.1 的适配工作见 [#48](https://github.com/andy-zhuo-02/go2_ros2_toolbox/pull/48)。

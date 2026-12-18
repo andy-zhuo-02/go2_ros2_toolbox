@@ -64,7 +64,7 @@ export ROS_DOMAIN_ID=42
 bash simulation/run.sh
 ```
 
-Focus the simulator window. Use W/S to move forward/back, A/D to strafe and Z/C to turn. Holding a movement key takes precedence over ROS input. ROS commands expire after 0.5 seconds of simulation time without a refresh. Use `--headless` without a display.
+Focus the simulator window. Use W/S to walk forward or backward and Z/C to turn left or right. The simulator ignores lateral velocity commands (`linear.y`). The measured body velocity can still include sideways motion during a step. Holding a movement key takes precedence over ROS input. ROS commands expire after 0.5 seconds of simulation time without a refresh. Use `--headless` without a display.
 
 **Shell B** starts scan conversion, SLAM, Nav2 and RViz. Append `rviz:=false` for a headless session.
 
@@ -79,7 +79,7 @@ After the map appears, choose a Nav2 Goal in open space in RViz. Stop shell B be
 
 ## 4. Verify the interfaces
 
-In another system ROS shell, run the following commands one at a time. Expect an advancing clock, scans in `base_link`, a nonempty map, an active navigator and a connected `map → odom → base_link` chain. Stop the last command with Ctrl+C.
+In another system ROS shell, run the following commands one at a time. Expect an advancing clock, scans in `base_scan`, a nonempty map, an active navigator and a connected `map → odom → base_link` chain. Stop the last command with Ctrl+C.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -98,15 +98,18 @@ ros2 run tf2_ros tf2_echo map base_link
 | `/unitree_go2/odom` | `nav_msgs/Odometry` | `odom → base_link` |
 | `/unitree_go2/lidar/point_cloud` | `sensor_msgs/PointCloud2` | `unitree_go2/lidar_frame` |
 | `/unitree_go2/front_cam/color_image` | `sensor_msgs/Image` | `unitree_go2/front_cam`, RGB8 |
-| `/scan` | `sensor_msgs/LaserScan` | `base_link` |
+| `/scan` | `sensor_msgs/LaserScan` | `base_scan` |
 | `/map` | `nav_msgs/OccupancyGrid` | `map` |
 | `/unitree_go2/cmd_vel` | `geometry_msgs/Twist` | Nav2 → collision_monitor → Go2 |
 
-- Isaac timestamps poses, odometry and TF on the same simulation clock. Only SLAM Toolbox publishes `map → odom`. The installed Jazzy Nav2 parameters supply the MPPI controller. Commands follow `cmd_vel_nav → cmd_vel_smoothed → /unitree_go2/cmd_vel`.
+- Isaac timestamps poses, odometry and TF on the same simulation clock. Only SLAM Toolbox publishes `map → odom`. The `base_scan` frame follows the body position and yaw while remaining level during roll and pitch. The raw cloud stays in the lidar frame. Nav2 uses MPPI with the `DiffDrive` motion model and `vy_max=0.0`. Commands follow `cmd_vel_nav → cmd_vel_smoothed → /unitree_go2/cmd_vel`.
 - For missing scans, check `ros2 topic hz /unitree_go2/lidar/point_cloud`. If the cloud is absent, check asset access, [RTX lidar](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/sensors/isaacsim_sensors_rtx_lidar.html) and GPU rendering. Otherwise check `ros2 run tf2_ros tf2_echo base_link unitree_go2/lidar_frame` and the DDS domain in both shells.
 - For `rclpy`, `libtf2.so` or Python ABI errors, check shell A for system ROS setup. [run.sh](../simulation/run.sh) sets the bundled Jazzy library path for the simulator process only.
 
-## 5. Switch back to 5.1
+## 5. Reproduce the demo route
 
-This local checkout retains the `refactor/isaac-sim-5.1` branch. Stop both processes, save local work and run `git switch refactor/isaac-sim-5.1`. Follow that branch's guide with its separate Python 3.11 environment and Humble workspace. Return with `git switch refactor/isaac-sim-6.2`.
+Start in the default scene and wait for the map and an active navigator. Set one goal in RViz beyond the blue obstacle. The recording uses `x = 4.65 m`, `y = 1.45 m` and yaw `0.85 rad` in the `map` frame. Nav2 plans the detour. The exact path can vary with the initial map and gait.
 
+The blue trail in the [recording](go2-navigation.mp4) comes from an additional subscriber to `/unitree_go2/odom`. The default RViz configuration displays odometry as arrows. Compare the [detour screenshot](go2-detour.png) and [resulting map](go2-map.png).
+
+This guide covers Isaac Sim 6.2 on `main`. See [#48](https://github.com/andy-zhuo-02/go2_ros2_toolbox/pull/48) for the earlier Isaac Sim 5.1 work.
